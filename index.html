@@ -1212,6 +1212,19 @@
 
     // Saldo que llega desde ciclos anteriores: saldo inicial + neto de todo lo anterior al ciclo actual
     function getCarryOver(range) {
+      // El excedente solo se muestra hasta el mes siguiente al último con movimientos (o al actual)
+      const sd = appState.monthStartDay;
+      const lastTxKey = appState.transactions.reduce((mx, tx) => {
+        if (!tx.date) return mx;
+        const k = getCycleKeyForDate(tx.date, sd);
+        return k > mx ? k : mx;
+      }, '');
+      const todayKey = getCycleKeyForDate(getTodayDateString(), sd);
+      const lastKey = lastTxKey > todayKey ? lastTxKey : todayKey;
+      const [ly, lm] = lastKey.split('-').map(Number);
+      const nx = new Date(ly, lm, 1);
+      const limitKey = `${nx.getFullYear()}-${String(nx.getMonth() + 1).padStart(2, '0')}`;
+      if (appState.selectedMonth > limitKey) return 0;
       return appState.openingBalance + appState.transactions
         .filter((tx) => tx.date && tx.date < range.startStr)
         .reduce((sum, tx) => sum + txNet(tx), 0);
